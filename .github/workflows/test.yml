@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby: *ruby_versions
-        puma: ['6', '7', '8', 'head']
+        puma: ['6', '7', '8', 'latest']
 
     steps:
     - name: Checkout repository
@@ -52,21 +52,15 @@ jobs:
         bundle install --jobs 4 --retry 3
         gem install rack --no-document
 
-    - name: Install released Puma
-      if: matrix.puma != 'head'
+    - name: Install a specific Puma major version
+      if: matrix.puma != 'latest'
       env:
         PUMA_MAJOR: ${{matrix.puma}}
       run: gem install puma --version "~> ${PUMA_MAJOR}.0" --no-document
 
-    - name: Build and install Puma head
-      if: matrix.puma == 'head'
-      working-directory: ${{ runner.temp }}
-      run: |
-        git clone --depth 1 --branch main https://github.com/puma/puma.git
-        cd puma
-        git log -1 --oneline
-        gem build puma.gemspec --output puma-head.gem
-        gem install ./puma-head.gem --no-document
+    - name: Install the latest Puma release
+      if: matrix.puma == 'latest'
+      run: gem install puma --no-document
 
     - name: Smoke test against running Puma
       run: bash spec/integration/puma_smoke.sh
