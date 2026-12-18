@@ -6,9 +6,6 @@ jobs:
   build:
     name: on ruby ${{matrix.ruby}}
     runs-on: ubuntu-latest
-    env:
-      # Use the Bundler shipped with Ruby head to avoid lockfile-version incompatibilities.
-      BUNDLE_VERSION: ${{ matrix.ruby == 'head' && 'system' || 'lockfile' }}
 
     strategy:
       fail-fast: false
