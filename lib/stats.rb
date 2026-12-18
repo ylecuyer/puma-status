@@ -74,7 +74,7 @@ class Stats
     end
 
     def backlog
-      @wstats.dig('last_status', 'backlog') || 0
+      @wstats.dig('last_status', 'backlog') || @wstats['backlog'] || 0
     end
 
     def last_checkin

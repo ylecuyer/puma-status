@@ -230,6 +230,17 @@ describe 'Core' do
       end
     end
 
+    it 'shows Queue: 3 for single-process backlog' do
+      stats = Stats.new({
+        'pid' => 21725, 'running' => 4, 'pool_capacity' => 0,
+        'max_threads' => 4, 'pcpu' => 10, 'mem' => 64, 'backlog' => 3
+      })
+
+      ClimateControl.modify NO_COLOR: '1' do
+        expect(format_stats(stats).lines.last).to end_with('Queue: 3')
+      end
+    end
+
     it 'show the number of request when present in single mode' do
       stats = {"started_at"=>"2019-07-14T10:49:24Z", "backlog"=>0, "running"=>4, "pool_capacity"=>4, "max_threads"=>4, "pid"=>21725, "state_file_path"=>"../testpuma/tmp/puma.state", "pcpu"=>10, "mem"=>64, "requests_count"=> 150}
 
