@@ -4,6 +4,22 @@ require './lib/stats'
 
 describe Stats do
 
+  describe 'worker backlog' do
+    it 'reads nested backlog for clustered workers' do
+      stats = Stats.new({'worker_status' => [{'last_status' => {'backlog' => 5}}]})
+
+      expect(stats.workers.first.backlog).to eq(5)
+    end
+
+    it 'defaults to zero when backlog is absent in either mode' do
+      single = Stats.new({'running' => 4})
+      clustered = Stats.new({'worker_status' => [{'last_status' => {'running' => 4}}]})
+
+      expect(single.workers.first.backlog).to eq(0)
+      expect(clustered.workers.first.backlog).to eq(0)
+    end
+  end
+
   context 'clustered stats' do
     let(:stats) { Stats.new({"started_at"=>"2019-07-14T14:32:56Z", "workers"=>4, "phase"=>0, "booted_workers"=>4, "old_workers"=>0, "worker_status"=>[{"started_at"=>"2019-07-14T14:32:56Z", "pid"=>28909, "index"=>0, "phase"=>0, "booted"=>true, "last_checkin"=>"2019-07-14T14:33:54Z", "last_status"=>{"backlog"=>0, "running"=>4, "pool_capacity"=>0, "max_threads"=>4}}, {"started_at"=>"2019-07-14T14:32:56Z", "pid"=>28911, "index"=>1, "phase"=>0, "booted"=>true, "last_checkin"=>"2019-07-14T14:33:54Z", "last_status"=>{"backlog"=>0, "running"=>4, "pool_capacity"=>0, "max_threads"=>4}}, {"started_at"=>"2019-07-14T14:32:56Z", "pid"=>28917, "index"=>2, "phase"=>0, "booted"=>true, "last_checkin"=>"2019-07-14T14:33:54Z", "last_status"=>{"backlog"=>0, "running"=>4, "pool_capacity"=>1, "max_threads"=>4}}, {"started_at"=>"2019-07-14T14:32:56Z", "pid"=>28921, "index"=>3, "phase"=>0, "booted"=>true, "last_checkin"=>"2019-07-14T14:33:54Z", "last_status"=>{"backlog"=>0, "running"=>2, "pool_capacity"=>3, "max_threads"=>4}}]}) }
 
