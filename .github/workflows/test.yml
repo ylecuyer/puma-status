@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        puma: ['6', '7', '8']
+        puma: ['6', '7', '8', 'head']
 
     steps:
     - name: Checkout repository
@@ -47,12 +47,25 @@ jobs:
         ruby-version: '3.3'
 
     - name: Install dependencies
-      env:
-        PUMA_MAJOR: ${{matrix.puma}}
       run: |
         bundle install --jobs 4 --retry 3
         gem install rack --no-document
-        gem install puma --version "~> ${PUMA_MAJOR}.0" --no-document
+
+    - name: Install released Puma
+      if: matrix.puma != 'head'
+      env:
+        PUMA_MAJOR: ${{matrix.puma}}
+      run: gem install puma --version "~> ${PUMA_MAJOR}.0" --no-document
+
+    - name: Build and install Puma head
+      if: matrix.puma == 'head'
+      working-directory: ${{ runner.temp }}
+      run: |
+        git clone --depth 1 --branch main https://github.com/puma/puma.git
+        cd puma
+        git log -1 --oneline
+        gem build puma.gemspec --output puma-head.gem
+        gem install ./puma-head.gem --no-document
 
     - name: Smoke test against running Puma
       run: bash spec/integration/puma_smoke.sh
