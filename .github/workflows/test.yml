@@ -28,13 +28,14 @@ jobs:
       run: bundle exec rspec
 
   integration:
-    name: on Puma ${{matrix.puma}} with Ruby 3.3
+    name: on Puma ${{matrix.puma}} with Ruby ${{matrix.ruby}}
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     strategy:
       fail-fast: false
       matrix:
+        ruby: ['3.3', '4.0']
         puma: ['6', '7', '8', 'head']
 
     steps:
@@ -44,7 +45,7 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: '3.3'
+        ruby-version: ${{matrix.ruby}}
 
     - name: Install dependencies
       run: |
