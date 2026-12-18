@@ -26,3 +26,33 @@ jobs:
 
     - name: Specs
       run: bundle exec rspec
+
+  integration:
+    name: on Puma ${{matrix.puma}} with Ruby 3.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    strategy:
+      fail-fast: false
+      matrix:
+        puma: ['6', '7', '8']
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.3'
+
+    - name: Install dependencies
+      env:
+        PUMA_MAJOR: ${{matrix.puma}}
+      run: |
+        bundle install --jobs 4 --retry 3
+        gem install rack --no-document
+        gem install puma --version "~> ${PUMA_MAJOR}.0" --no-document
+
+    - name: Smoke test against running Puma
+      run: bash spec/integration/puma_smoke.sh
