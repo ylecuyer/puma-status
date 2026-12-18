@@ -37,10 +37,16 @@ RACK
   expected_rows=$(( workers == 0 ? 1 : workers ))
   for (( attempt = 0; attempt < 20; attempt++ )); do
     output=$(NO_COLOR=1 bundle exec ruby -Ilib bin/puma-status "$test_dir/puma.state")
-    worker_rows=$(awk '/^ └ +[0-9]+ CPU: +[0-9.]+% Mem: +[1-9][0-9]* MB/ { count++ } END { print count+0 }' <<< "$output")
-    if [[ "$output" == "$puma_pid ($test_dir/puma.state)"* &&
-          "$output" == *'Req: 1'* && "$output" != *killed* &&
-          "$worker_rows" == "$expected_rows" ]]; then
+    master_line=${output%%$'\n'*}
+    if [[ "$master_line" == "$puma_pid ($test_dir/puma.state)"*' | Req: 1' ]] &&
+      awk -v expected="$expected_rows" '
+        /^ └ / {
+          workers++
+          if (/^ └ +[0-9]+ CPU: +[0-9.]+% Mem: +[1-9][0-9]* MB .* \| Req: [0-9]+( |$)/)
+            ready++
+        }
+        END { exit !(workers == expected && ready == expected) }
+      ' <<< "$output"; then
       printf '%s\n' "$output"
       return 0
     fi
