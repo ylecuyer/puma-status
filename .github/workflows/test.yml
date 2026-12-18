@@ -27,8 +27,25 @@ jobs:
     - name: Specs
       run: bundle exec rspec
 
+  resolve_puma:
+    name: Resolve the latest Puma release
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      version: ${{ steps.puma.outputs.version }}
+    steps:
+    - id: puma
+      shell: bash
+      run: |
+        version=$(curl --fail --silent --show-error --retry 3 --max-time 10 \
+          https://rubygems.org/api/v1/versions/puma/latest.json | \
+          jq -er '.version | strings | select(test("^[0-9]+([.][0-9]+)+$"))')
+        echo "Latest stable Puma release: $version"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
   integration:
     name: on Puma ${{matrix.puma}} with Ruby ${{matrix.ruby}}
+    needs: resolve_puma
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -60,7 +77,9 @@ jobs:
 
     - name: Install the latest Puma release
       if: matrix.puma == 'latest'
-      run: gem install puma --no-document
+      env:
+        PUMA_VERSION: ${{ needs.resolve_puma.outputs.version }}
+      run: gem install puma --version "$PUMA_VERSION" --no-document
 
     - name: Smoke test against running Puma
       run: bash spec/integration/puma_smoke.sh
